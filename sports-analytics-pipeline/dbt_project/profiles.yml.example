@@ -1,0 +1,32 @@
+# dbt Profile Configuration
+# Copy this to profiles.yml and update with your credentials
+# OR configure connection in dbt Cloud UI
+
+sports_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "127.0.0.1"  # Use explicit IPv4 instead of localhost
+      port: "{{ env_var('POSTGRES_PORT', '5433') | int }}"
+      user: "{{ env_var('POSTGRES_USER', 'sports_analytics') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'sports_analytics_db') }}"
+      schema: staging
+      threads: 4
+      keepalives_idle: 0
+      connect_timeout: 10
+      search_path: "staging,core,features,marts,raw,public"
+
+    prod:
+      type: postgres
+      host: "{{ env_var('POSTGRES_HOST', 'postgres') }}"
+      port: "{{ env_var('POSTGRES_PORT', 5432) | int }}"
+      user: "{{ env_var('POSTGRES_USER', 'sports_analytics') }}"
+      password: "{{ env_var('POSTGRES_PASSWORD') }}"
+      dbname: "{{ env_var('POSTGRES_DB', 'sports_analytics_db') }}"
+      schema: staging
+      threads: 8
+      keepalives_idle: 0
+      connect_timeout: 10
+      search_path: "staging,core,features,marts,raw,public"

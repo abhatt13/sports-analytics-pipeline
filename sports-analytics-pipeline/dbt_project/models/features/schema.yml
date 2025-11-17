@@ -1,0 +1,80 @@
+version: 2
+
+models:
+  - name: feat_price_metrics
+    description: Feature table for price elasticity analysis with section and game context
+    columns:
+      - name: section
+        description: Venue section identifier
+      - name: game_id
+        description: Game identifier
+      - name: avg_price
+        description: Average ticket price for section/game
+        tests:
+          - not_null
+      - name: demand_level
+        description: Demand category based on sales velocity
+        tests:
+          - accepted_values:
+              values: ['high_demand', 'moderate_demand', 'low_demand']
+
+  - name: feat_sentiment_aggregates
+    description: Social media sentiment features aggregated around game dates
+    columns:
+      - name: game_id
+        description: Game identifier
+        tests:
+          - not_null
+      - name: sentiment_3d_avg_combined
+        description: 3-day rolling average of combined Reddit and Twitter sentiment
+      - name: sentiment_category_3d
+        description: Categorical sentiment classification
+        tests:
+          - accepted_values:
+              values: ['highly_positive', 'positive', 'neutral', 'negative', 'highly_negative']
+
+  - name: feat_weather_impact
+    description: Weather features with impact categorization for attendance analysis
+    columns:
+      - name: game_id
+        description: Game identifier
+        tests:
+          - not_null
+      - name: weather_severity_score
+        description: Weather severity score (0-100, higher = worse)
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0 and <= 100"
+      - name: weather_impact_category
+        description: Weather impact level
+        tests:
+          - accepted_values:
+              values: ['severe_impact', 'moderate_impact', 'minor_impact', 'minimal_impact']
+
+  - name: feat_team_performance
+    description: Team performance metrics with rolling averages and momentum indicators
+    columns:
+      - name: game_id
+        description: Game identifier
+        tests:
+          - not_null
+      - name: win_pct_l5
+        description: Win percentage last 5 games
+      - name: team_form_l10
+        description: Team form over last 10 games
+        tests:
+          - accepted_values:
+              values: ['hot', 'good', 'mediocre', 'cold']
+
+  - name: feat_promotion_impact
+    description: Promotion effectiveness features with lift calculations
+    columns:
+      - name: game_id
+        description: Game identifier
+        tests:
+          - not_null
+      - name: promotion_impact_category
+        description: Promotion impact level
+        tests:
+          - accepted_values:
+              values: ['high_impact', 'moderate_impact', 'low_impact', 'no_promotion', 'negative_impact']

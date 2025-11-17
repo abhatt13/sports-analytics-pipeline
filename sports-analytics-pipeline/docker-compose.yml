@@ -1,0 +1,136 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:14.4-alpine
+    container_name: sports-analytics-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sports_analytics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      POSTGRES_DB: ${POSTGRES_DB:-sports_analytics_db}
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sports_analytics}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - sports-analytics-network
+    restart: unless-stopped
+
+  # Dagster Daemon
+  dagster-daemon:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sports-analytics-dagster-daemon
+    command: dagster-daemon run
+    environment:
+      DAGSTER_POSTGRES_USER: ${POSTGRES_USER:-sports_analytics}
+      DAGSTER_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      DAGSTER_POSTGRES_DB: dagster
+      DAGSTER_POSTGRES_HOST: postgres
+      DAGSTER_POSTGRES_PORT: 5432
+      DAGSTER_HOME: /opt/dagster/dagster_home
+    env_file:
+      - .env
+    volumes:
+      - ./dagster_home:/opt/dagster/dagster_home
+      - ./etl:/opt/dagster/app/etl
+      - ./ml:/opt/dagster/app/ml
+      - ./dbt_project:/opt/dagster/app/dbt_project
+      - ./tableau:/opt/dagster/app/tableau
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sports-analytics-network
+    restart: unless-stopped
+
+  # Dagster Webserver
+  dagster-webserver:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sports-analytics-dagster-webserver
+    command: dagster-webserver -h 0.0.0.0 -p 3000
+    environment:
+      DAGSTER_POSTGRES_USER: ${POSTGRES_USER:-sports_analytics}
+      DAGSTER_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      DAGSTER_POSTGRES_DB: dagster
+      DAGSTER_POSTGRES_HOST: postgres
+      DAGSTER_POSTGRES_PORT: 5432
+      DAGSTER_HOME: /opt/dagster/dagster_home
+    env_file:
+      - .env
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./dagster_home:/opt/dagster/dagster_home
+      - ./etl:/opt/dagster/app/etl
+      - ./ml:/opt/dagster/app/ml
+      - ./dbt_project:/opt/dagster/app/dbt_project
+      - ./tableau:/opt/dagster/app/tableau
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sports-analytics-network
+    restart: unless-stopped
+
+  # Python ETL Service (for manual runs)
+  etl-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sports-analytics-etl
+    command: tail -f /dev/null  # Keep container running
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-sports_analytics}:${POSTGRES_PASSWORD:-change_me_in_production}@postgres:5432/${POSTGRES_DB:-sports_analytics_db}
+    env_file:
+      - .env
+    volumes:
+      - ./etl:/opt/dagster/app/etl
+      - ./ml:/opt/dagster/app/ml
+      - ./dbt_project:/opt/dagster/app/dbt_project
+      - ./tableau:/opt/dagster/app/tableau
+      - ./sample_data:/opt/dagster/app/sample_data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - sports-analytics-network
+    restart: unless-stopped
+
+  # Datadog StatsD (Optional - only if DATADOG_ENABLED=true)
+  # Uncomment when you have Datadog API key
+  # datadog-agent:
+  #   image: gcr.io/datadoghq/agent:latest
+  #   container_name: sports-analytics-datadog
+  #   environment:
+  #     DD_API_KEY: ${DATADOG_API_KEY}
+  #     DD_SITE: ${DATADOG_SITE:-datadoghq.com}
+  #     DD_DOGSTATSD_NON_LOCAL_TRAFFIC: "true"
+  #     DD_LOGS_ENABLED: "true"
+  #     DD_APM_ENABLED: "true"
+  #   volumes:
+  #     - /var/run/docker.sock:/var/run/docker.sock:ro
+  #     - /proc/:/host/proc/:ro
+  #     - /sys/fs/cgroup/:/host/sys/fs/cgroup:ro
+  #   networks:
+  #     - sports-analytics-network
+  #   restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  sports-analytics-network:
+    driver: bridge

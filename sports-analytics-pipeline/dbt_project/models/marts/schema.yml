@@ -1,0 +1,79 @@
+version: 2
+
+models:
+  - name: mart_price_elasticity_section
+    description: ML-ready dataset for price elasticity modeling by section
+    columns:
+      - name: section
+        description: Venue section
+        tests:
+          - not_null
+      - name: game_id
+        description: Game identifier
+        tests:
+          - not_null
+      - name: ticket_price
+        description: Target variable - average ticket price
+        tests:
+          - not_null
+      - name: quantity_sold
+        description: Number of tickets sold
+      - name: demand_level
+        description: Demand classification
+        tests:
+          - accepted_values:
+              values: ['high_demand', 'moderate_demand', 'low_demand']
+      - name: pricing_strategy
+        description: Pricing strategy classification
+        tests:
+          - accepted_values:
+              values: ['premium_pricing', 'elevated_pricing', 'discount_pricing', 'standard_pricing']
+
+  - name: mart_sentiment_vs_attendance
+    description: ML-ready dataset for sentiment-based attendance forecasting
+    columns:
+      - name: game_id
+        description: Game identifier
+        tests:
+          - unique
+          - not_null
+      - name: actual_attendance
+        description: Target variable - actual game attendance
+        tests:
+          - not_null
+      - name: sentiment_3d_avg_combined
+        description: Primary predictor - 3-day average sentiment
+      - name: sentiment_attendance_pattern
+        description: Sentiment-attendance correlation pattern
+        tests:
+          - accepted_values:
+              values: ['high_sentiment_high_attendance', 'high_sentiment_low_attendance',
+                       'low_sentiment_high_attendance', 'low_sentiment_low_attendance', 'neutral']
+
+  - name: mart_performance_dashboard
+    description: Executive dashboard with KPIs and performance metrics
+    columns:
+      - name: game_id
+        description: Game identifier
+        tests:
+          - unique
+          - not_null
+      - name: game_date
+        description: Date of game
+        tests:
+          - not_null
+      - name: attendance_performance
+        description: Attendance performance rating
+        tests:
+          - accepted_values:
+              values: ['Excellent', 'Good', 'Average', 'Below Average']
+      - name: price_point_category
+        description: Price point classification
+        tests:
+          - accepted_values:
+              values: ['Premium', 'Standard', 'Value']
+      - name: attendance_trend
+        description: Attendance trend indicator
+        tests:
+          - accepted_values:
+              values: ['Improving', 'Declining', 'Stable']

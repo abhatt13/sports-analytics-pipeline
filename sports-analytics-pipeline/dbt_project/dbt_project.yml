@@ -1,0 +1,86 @@
+# dbt Project Configuration for Sports Analytics Pipeline
+# https://docs.getdbt.com/reference/dbt_project.yml
+
+name: 'sports_analytics'
+version: '1.0.0'
+config-version: 2
+
+# Project profile (defined in profiles.yml)
+profile: 'sports_analytics'
+
+# Directories
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+target-path: "target"
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+# Model configurations
+models:
+  sports_analytics:
+    # Staging models - raw data cleaning and deduplication
+    staging:
+      +materialized: view
+      +schema: staging
+      +tags: ['staging']
+
+    # Core models - business entities and facts
+    core:
+      +materialized: table
+      +schema: core
+      +tags: ['core']
+
+    # Feature models - ML feature engineering
+    features:
+      +materialized: table
+      +schema: features
+      +tags: ['features', 'ml']
+
+    # Mart models - analytics-ready aggregates
+    marts:
+      +materialized: table
+      +schema: marts
+      +tags: ['marts', 'analytics']
+
+# Seeds configuration
+seeds:
+  sports_analytics:
+    +schema: raw
+    +quote_columns: false
+
+# Snapshots configuration
+snapshots:
+  sports_analytics:
+    +target_schema: snapshots
+    +strategy: timestamp
+    +updated_at: updated_at
+
+# Testing
+tests:
+  sports_analytics:
+    +store_failures: true
+    +schema: test_failures
+
+# Variables - can be overridden at runtime
+vars:
+  # Team IDs
+  celtics_team_id: '1610612738'
+  spurs_team_id: '1610612759'
+
+  # Lookback periods
+  default_lookback_days: 365
+  sentiment_lookback_days: 30
+
+  # Feature engineering params
+  price_percentiles: [25, 50, 75, 90]
+  sentiment_window_days: 7
+
+  # ML training params
+  test_size: 0.2
+  random_state: 42

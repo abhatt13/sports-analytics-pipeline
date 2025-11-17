@@ -1,0 +1,243 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Raw data from ETL pipeline
+    database: sports_analytics_db
+    schema: raw
+    tables:
+      - name: ticket_prices
+        description: Ticket pricing from SeatGeek and Ticketmaster
+        columns:
+          - name: id
+            description: Primary key
+            tests:
+              - unique
+              - not_null
+          - name: event_id
+            description: External event ID
+          - name: price_per_ticket
+            description: Price per individual ticket
+            tests:
+              - not_null
+
+      - name: weather_data
+        description: Weather data from Open-Meteo and Meteostat
+        columns:
+          - name: id
+            description: Primary key
+            tests:
+              - unique
+              - not_null
+          - name: weather_date
+            description: Date of weather observation
+            tests:
+              - not_null
+
+      - name: reddit_posts
+        description: Reddit posts with sentiment analysis
+        columns:
+          - name: post_id
+            description: Unique Reddit post ID
+            tests:
+              - unique
+              - not_null
+          - name: sentiment_compound
+            description: VADER compound sentiment score (-1 to 1)
+
+      - name: team_schedule
+        description: NBA game schedule
+        columns:
+          - name: game_id
+            description: Unique game identifier
+            tests:
+              - unique
+              - not_null
+          - name: game_date
+            description: Date of the game
+            tests:
+              - not_null
+
+      - name: game_attendance
+        description: Game attendance data
+        columns:
+          - name: id
+            description: Primary key
+            tests:
+              - unique
+              - not_null
+          - name: game_id
+            description: Reference to game
+          - name: attendance
+            description: Number of attendees
+            tests:
+              - not_null
+
+      - name: team_promotions
+        description: Team promotions and special events
+        columns:
+          - name: id
+            description: Primary key
+            tests:
+              - unique
+              - not_null
+
+      - name: promotions
+        description: Promotional campaigns and special events
+        columns:
+          - name: id
+            description: Primary key
+            tests:
+              - unique
+              - not_null
+          - name: promotion_name
+            description: Name of the promotion
+            tests:
+              - not_null
+
+      - name: game_stats
+        description: NBA box score and team statistics
+        columns:
+          - name: id
+            description: Primary key
+            tests:
+              - unique
+              - not_null
+          - name: game_id
+            description: Reference to game
+            tests:
+              - not_null
+
+      - name: twitter_posts
+        description: Twitter posts with sentiment analysis
+        columns:
+          - name: tweet_id
+            description: Unique Twitter post ID
+            tests:
+              - unique
+              - not_null
+          - name: sentiment_compound
+            description: VADER compound sentiment score
+
+models:
+  - name: stg_tickets
+    description: Cleaned and deduplicated ticket pricing data
+    columns:
+      - name: ticket_price_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: price_tier
+        description: Price category (budget/mid_tier/premium/luxury)
+        tests:
+          - accepted_values:
+              values: ['budget', 'mid_tier', 'premium', 'luxury']
+
+  - name: stg_weather
+    description: Cleaned weather data with categorizations
+    columns:
+      - name: weather_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: temperature_category
+        description: Temperature classification
+        tests:
+          - accepted_values:
+              values: ['freezing', 'cold', 'mild', 'warm', 'hot']
+
+  - name: stg_reddit_sentiment
+    description: Reddit posts with sentiment analysis and engagement metrics
+    columns:
+      - name: reddit_post_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: sentiment_label
+        description: Simple sentiment classification
+        tests:
+          - accepted_values:
+              values: ['positive', 'negative', 'neutral']
+
+  - name: stg_schedule
+    description: NBA game schedule with team filtering
+    columns:
+      - name: schedule_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: target_team
+        description: Which target team is playing
+        tests:
+          - accepted_values:
+              values: ['celtics', 'spurs', 'other']
+
+  - name: stg_attendance
+    description: Game attendance with capacity metrics
+    columns:
+      - name: attendance_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: capacity_pct
+        description: Percentage of capacity filled
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0 and <= 100"
+
+  - name: stg_promotions
+    description: Cleaned promotional campaign data
+    columns:
+      - name: promotion_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: promotion_category
+        description: Type of promotion
+        tests:
+          - accepted_values:
+              values: ['giveaway', 'theme_night', 'pricing', 'entertainment', 'other']
+
+  - name: stg_game_stats
+    description: NBA game statistics with performance metrics
+    columns:
+      - name: game_stat_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: game_outcome
+        description: Win/loss/tie result
+        tests:
+          - accepted_values:
+              values: ['win', 'loss', 'tie']
+      - name: game_competitiveness
+        description: How close the game was
+        tests:
+          - accepted_values:
+              values: ['close_game', 'competitive', 'blowout']
+
+  - name: stg_twitter_sentiment
+    description: Twitter posts with sentiment analysis and engagement
+    columns:
+      - name: twitter_post_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: sentiment_label
+        description: Simple sentiment classification
+        tests:
+          - accepted_values:
+              values: ['positive', 'negative', 'neutral']
+      - name: virality_level
+        description: Tweet popularity classification
+        tests:
+          - accepted_values:
+              values: ['viral', 'popular', 'standard']

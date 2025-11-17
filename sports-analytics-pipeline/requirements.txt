@@ -1,0 +1,75 @@
+# Core Dependencies
+python-dotenv==1.0.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+# Database
+sqlalchemy==2.0.23
+psycopg2-binary==2.9.9
+alembic==1.13.0
+
+# Data Processing
+pandas==2.1.4
+numpy==1.26.2
+
+# NBA Data Sources
+nba-api==1.4.1
+basketball-reference-scraper==1.0.1
+balldontlie==0.1.6
+
+# Weather APIs
+openmeteo-requests==1.1.0
+requests-cache==1.1.1
+retry-requests==2.0.0
+meteostat==1.6.5
+
+# Social Media
+praw==7.7.1
+vaderSentiment==3.3.2
+twscrape==0.9.0
+feedparser==6.0.11
+
+# Web Scraping
+beautifulsoup4>=4.8.2
+lxml>=4.9.0
+requests>=2.31.0
+playwright>=1.40.0
+
+# Ticketing APIs
+pytz==2023.3
+python-dateutil==2.8.2
+
+# Machine Learning
+scikit-learn==1.3.2
+scipy==1.11.4
+joblib==1.3.2
+
+# dbt
+dbt-core==1.7.3
+dbt-postgres==1.7.3
+
+# Orchestration - Dagster
+dagster==1.5.13
+dagster-webserver==1.5.13
+dagster-postgres==0.21.13
+dagster-dbt==0.21.13
+
+# Monitoring
+datadog==0.48.0
+
+# Tableau
+pantab==5.2.2
+tableauhyperapi==0.0.23576
+
+# Utilities
+click==8.1.7
+colorama==0.4.6
+tqdm==4.66.1
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+
+# Logging
+loguru==0.7.2

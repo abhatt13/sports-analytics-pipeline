@@ -1,0 +1,138 @@
+version: 2
+
+models:
+  - name: fact_ticket_sales
+    description: Fact table for ticket sales with game context, weather, and promotions
+    columns:
+      - name: ticket_price_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: game_id
+        description: Foreign key to dim_games
+      - name: price_tier
+        description: Ticket price category
+        tests:
+          - accepted_values:
+              values: ['budget', 'mid_tier', 'premium', 'luxury']
+      - name: purchase_timing
+        description: How far in advance ticket was purchased
+        tests:
+          - accepted_values:
+              values: ['last_minute', 'short_term', 'medium_term', 'long_term']
+
+  - name: fact_game_attendance
+    description: Fact table for game attendance with sentiment, weather, and performance
+    columns:
+      - name: attendance_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: game_id
+        description: Foreign key to dim_games
+      - name: attendance
+        description: Number of attendees
+        tests:
+          - not_null
+      - name: capacity_pct
+        description: Percentage of capacity filled
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: ">= 0 and <= 100"
+      - name: sentiment_category
+        description: Aggregated social media sentiment
+        tests:
+          - accepted_values:
+              values: ['highly_positive', 'positive', 'neutral', 'negative', 'highly_negative']
+
+  - name: dim_games
+    description: Game dimension with team, date, and outcome information
+    columns:
+      - name: game_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: game_date
+        description: Date of the game
+        tests:
+          - not_null
+      - name: target_team
+        description: Which target team played
+        tests:
+          - accepted_values:
+              values: ['celtics', 'spurs', 'other']
+      - name: game_outcome
+        description: Win/loss/tie
+        tests:
+          - accepted_values:
+              values: ['win', 'loss', 'tie']
+
+  - name: dim_sections
+    description: Venue section dimension with pricing characteristics
+    columns:
+      - name: section
+        description: Primary key - section identifier
+        tests:
+          - unique
+          - not_null
+      - name: section_tier
+        description: Section price tier
+        tests:
+          - accepted_values:
+              values: ['luxury', 'premium', 'mid_tier', 'budget']
+      - name: section_location
+        description: Physical location in venue
+        tests:
+          - accepted_values:
+              values: ['courtside', 'club_level', 'lower_bowl', 'upper_bowl', 'balcony', 'standard']
+
+  - name: dim_teams
+    description: Team dimension with season statistics and performance
+    columns:
+      - name: team_id
+        description: NBA team ID
+        tests:
+          - not_null
+      - name: season
+        description: NBA season
+      - name: team_strength
+        description: Team competitive tier
+        tests:
+          - accepted_values:
+              values: ['elite', 'playoff_contender', 'middle_pack', 'rebuilding']
+
+  - name: dim_promotions
+    description: Promotion dimension with effectiveness metrics
+    columns:
+      - name: promotion_id
+        description: Primary key
+        tests:
+          - unique
+          - not_null
+      - name: promotion_category
+        description: Type of promotion
+        tests:
+          - accepted_values:
+              values: ['giveaway', 'theme_night', 'pricing', 'entertainment', 'other']
+      - name: effectiveness_rating
+        description: Promotion impact on attendance
+        tests:
+          - accepted_values:
+              values: ['highly_effective', 'effective', 'moderately_effective', 'low_impact']
+
+  - name: dim_calendar
+    description: Date dimension with NBA season information
+    columns:
+      - name: date_day
+        description: Primary key - calendar date
+        tests:
+          - unique
+          - not_null
+      - name: nba_season_part
+        description: Part of NBA season
+        tests:
+          - accepted_values:
+              values: ['early_season', 'mid_season', 'late_season', 'playoffs', 'offseason']
